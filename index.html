@@ -61,7 +61,7 @@
     <header class="topbar">
       <div class="topbar-title">
         <h1 id="viewTitle">翻译工作台</h1>
-        <p id="viewSub">中英互译 · 术语自动校准 · 可直接发给客户</p>
+        <p id="viewSub">左边输中文出英文，输英文出中文 · 术语自动校准</p>
       </div>
       <div class="topbar-actions">
         <div class="engine-pill" id="enginePill" title="当前可用的翻译引擎">
@@ -73,18 +73,17 @@
     <!-- ========== 翻译 ========== -->
     <section class="view active" id="view-translate">
       <div class="langbar">
-        <label class="sel">
-          <span>源语言</span>
-          <select id="fromLang"></select>
-        </label>
-        <button class="swap" id="swapBtn" title="交换语言">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h11l-3-3M17 16H6l3 3" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <button class="dir-badge" id="dirBadge" title="自动识别方向；点击可锁定/解锁">
+          <span class="dir-lang" id="dirFrom">中</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="dir-lang" id="dirTo">EN</span>
+          <em class="dir-mode" id="dirMode">自动</em>
         </button>
-        <label class="sel">
-          <span>目标语言</span>
-          <select id="toLang"></select>
-        </label>
         <div class="langbar-right">
+          <label class="switch">
+            <input type="checkbox" id="autoTranslate" checked>
+            <span>自动翻译</span>
+          </label>
           <label class="switch">
             <input type="checkbox" id="appendTerms" checked>
             <span>输出附术语表</span>
@@ -102,7 +101,7 @@
               <button class="mini" id="clearBtn">清空</button>
             </div>
           </div>
-          <textarea id="srcText" spellcheck="false" placeholder="把客户来信、报价说明、故障描述贴进来……&#10;&#10;例如：这台彩票机出票口卡票，需要更换出票模块，保修期内能否免费寄备件？"></textarea>
+          <textarea id="srcText" spellcheck="false" placeholder="中文、英文都行，自动识别方向：&#10;&#10;中文示例：这台彩票机出票口卡票，保修期内能免费寄备件吗？&#10;&#10;English: The ticket dispenser keeps jamming. Can you send a spare part?"></textarea>
           <div class="card-foot">
             <span class="counter" id="srcCount">0 字</span>
             <div class="row">
