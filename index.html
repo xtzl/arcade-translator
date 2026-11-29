@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>电玩城翻译 · Arcade Translate</title>
+<meta name="description" content="面向电玩城、家庭娱乐中心（FEC）行业的专业中英翻译工具，内置模拟机、彩票机、游乐设备、闸机门票等行业术语库与客服话术模板。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23111319'/><path d='M28 32h44v20a16 16 0 0 1-16 16H44a16 16 0 0 1-16-16V32z' fill='%2300D2B4'/><circle cx='40' cy='45' r='4' fill='%23111319'/><circle cx='60' cy='45' r='4' fill='%23111319'/></svg>">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ================= 侧栏 ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="4" y="7" width="24" height="13" rx="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <circle cx="11" cy="13.5" r="1.7" fill="currentColor"/>
+          <circle cx="21" cy="13.5" r="1.7" fill="currentColor"/>
+          <path d="M16 20v5M12 25h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>电玩城翻译</strong>
+        <span>Arcade Translate</span>
+      </div>
+    </div>
+
+    <nav class="nav" role="tablist">
+      <button class="nav-item active" data-view="translate" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M8.5 5v2c0 4-2 6.5-5 8M5 9c1.5 3 4 5 7 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M13 19l3.5-9 3.5 9M14.5 16h4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>翻译</span>
+      </button>
+      <button class="nav-item" data-view="glossary" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H18a1 1 0 0 1 1 1v13H6.5A1.5 1.5 0 0 0 5 19.5v-14z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M9 8h6M9 11.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>术语库</span>
+      </button>
+      <button class="nav-item" data-view="phrases" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15v9h-9l-4 3.5v-3.5h-2v-9z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>
+        <span>话术</span>
+      </button>
+      <button class="nav-item" data-view="settings" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.4l1.9 1.1M17.2 15.5l1.9 1.1M4.9 16.6l1.9-1.1M17.2 8.5l1.9-1.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <span id="glossCount">—</span>
+      <small>条行业术语</small>
+    </div>
+  </aside>
+
+  <!-- ================= 主区 ================= -->
+  <main class="main">
+
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="viewTitle">翻译工作台</h1>
+        <p id="viewSub">中英互译 · 术语自动校准 · 可直接发给客户</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="engine-pill" id="enginePill" title="当前可用的翻译引擎">
+          <i class="dot"></i><span id="enginePillText">检测中</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== 翻译 ========== -->
+    <section class="view active" id="view-translate">
+      <div class="langbar">
+        <label class="sel">
+          <span>源语言</span>
+          <select id="fromLang"></select>
+        </label>
+        <button class="swap" id="swapBtn" title="交换语言">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h11l-3-3M17 16H6l3 3" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <label class="sel">
+          <span>目标语言</span>
+          <select id="toLang"></select>
+        </label>
+        <div class="langbar-right">
+          <label class="switch">
+            <input type="checkbox" id="appendTerms" checked>
+            <span>输出附术语表</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="workspace">
+        <!-- 输入 -->
+        <div class="card editor-card">
+          <div class="card-head">
+            <span class="card-label">原文</span>
+            <div class="card-tools">
+              <button class="mini" id="pasteBtn">粘贴</button>
+              <button class="mini" id="clearBtn">清空</button>
+            </div>
+          </div>
+          <textarea id="srcText" spellcheck="false" placeholder="把客户来信、报价说明、故障描述贴进来……&#10;&#10;例如：这台彩票机出票口卡票，需要更换出票模块，保修期内能否免费寄备件？"></textarea>
+          <div class="card-foot">
+            <span class="counter" id="srcCount">0 字</span>
+            <div class="row">
+              <button class="mini" id="sampleBtn">示例</button>
+              <button class="btn-primary" id="translateBtn">
+                <span>翻译</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 输出 -->
+        <div class="card editor-card">
+          <div class="card-head">
+            <span class="card-label">译文</span>
+            <div class="card-tools">
+              <span class="engine-tag" id="engineTag">待翻译</span>
+            </div>
+          </div>
+          <div class="output" id="outText" data-empty="1">
+            <p class="placeholder">译文会显示在这里</p>
+          </div>
+          <div class="card-foot">
+            <span class="counter" id="outCount">0 字</span>
+            <div class="row">
+              <button class="mini" id="speakBtn" title="朗读译文">朗读</button>
+              <button class="mini" id="copyBtn">复制</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 术语命中 -->
+      <div class="card term-panel" id="termPanel" hidden>
+        <div class="card-head">
+          <span class="card-label">
+            识别到的行业术语
+            <em id="termCount"></em>
+          </span>
+          <button class="mini" id="copyTermsBtn">复制对照表</button>
+        </div>
+        <div class="term-chips" id="termChips"></div>
+      </div>
+
+      <div class="notice" id="notice" hidden></div>
+    </section>
+
+    <!-- ========== 术语库 ========== -->
+    <section class="view" id="view-glossary">
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.9" fill="none"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          <input type="search" id="glossSearch" placeholder="搜中文或英文，例如：彩票机 / redemption">
+        </div>
+        <div class="filters" id="glossFilters"></div>
+      </div>
+      <div class="gloss-grid" id="glossGrid"></div>
+      <p class="empty-hint" id="glossEmpty" hidden>没有匹配的术语，换个关键词试试。</p>
+    </section>
+
+    <!-- ========== 话术 ========== -->
+    <section class="view" id="view-phrases">
+      <div class="phrases-layout">
+        <div class="phrase-list" id="phraseList"></div>
+        <div class="card phrase-detail" id="phraseDetail">
+          <div class="placeholder-box">从左侧选择一个场景</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 设置 ========== -->
+    <section class="view" id="view-settings">
+      <div class="settings-grid">
+        <div class="card">
+          <div class="card-head"><span class="card-label">翻译引擎</span></div>
+          <div class="card-body">
+            <p class="hint">默认按「模型 → 浏览器本地 → 公共接口」自动降级。公共接口每天有免费额度，量大时容易限流；配一个自己的 Key，翻译质量和稳定性都会好很多。</p>
+            <div class="field">
+              <label>快速配置（选服务商，自动填地址和模型）</label>
+              <select id="presetProvider">
+                <option value="">手动填写</option>
+                <option value="deepseek">DeepSeek（国内直连 · 最便宜）</option>
+                <option value="moonshot">Kimi / Moonshot（国内直连）</option>
+                <option value="zhipu">智谱 GLM-4-Flash（有免费额度）</option>
+                <option value="dashscope">通义千问（阿里云）</option>
+                <option value="openai">OpenAI</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>模式</label>
+              <select id="engineMode">
+                <option value="auto">自动（推荐）</option>
+                <option value="ai">只用自定义模型</option>
+                <option value="builtin">只用浏览器本地引擎</option>
+                <option value="free">只用公共免费接口</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Base URL</label>
+              <input id="cfgBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off">
+            </div>
+            <div class="field">
+              <label>API Key</label>
+              <input id="cfgApiKey" type="password" placeholder="sk-..." autocomplete="off">
+            </div>
+            <div class="field">
+              <label>模型名</label>
+              <input id="cfgModel" placeholder="deepseek-chat" autocomplete="off">
+            </div>
+            <div class="row">
+              <button class="btn-primary" id="saveCfg">保存配置</button>
+              <button class="mini" id="testCfg">测试连接</button>
+            </div>
+            <p class="hint tiny">Key 只存在本机浏览器 localStorage，不会上传到任何服务器，也不会写进 GitHub。</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-label">我的补充术语</span></div>
+          <div class="card-body">
+            <p class="hint">公司内部叫法、客户习惯用语可以加在这里，翻译时一并参与术语校准。</p>
+            <div class="field-row">
+              <input id="newZh" placeholder="中文">
+              <input id="newEn" placeholder="English">
+            </div>
+            <div class="row">
+              <button class="btn-primary" id="addTerm">添加术语</button>
+              <button class="mini" id="exportTerms">导出全部</button>
+            </div>
+            <div class="custom-list" id="customList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-label">引擎状态</span></div>
+          <div class="card-body">
+            <ul class="status-list" id="statusList"></ul>
+            <p class="hint tiny">浏览器内置引擎需要 Chrome 138+ / Edge 138+，首次使用会下载语言模型（约几十 MB），之后可离线使用。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="assets/js/terms.js"></script>
+<script src="assets/js/phrases.js"></script>
+<script src="assets/js/engines.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
