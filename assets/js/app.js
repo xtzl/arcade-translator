@@ -10,11 +10,16 @@ const state = {
   view: 'translate',
   from: 'zh',
   to: 'en',
+  dirLocked: false,
   translating: false,
+  reqId: 0,
   lastResult: null,
   glossCat: 'all',
   activePhrase: null
 };
+
+/* 只做中英互译 */
+const LANG_LABEL = { zh: '中文', en: 'EN' };
 
 /* ---------------- 工具 ---------------- */
 let toastTimer;
@@ -46,7 +51,7 @@ async function copyText(text) {
 
 /* ---------------- 视图切换 ---------------- */
 const VIEW_META = {
-  translate: ['翻译工作台', '中英互译 · 术语自动校准 · 可直接发给客户'],
+  translate: ['翻译工作台', '左边输中文出英文，输英文出中文 · 术语自动校准'],
   glossary:  ['行业术语库', '模拟机 · 彩票机 · 游乐设备 · 闸机门票 · 外贸物流'],
   phrases:   ['客服话术模板', '报价、交期、报修、投诉，改几个字就能发'],
   settings:  ['设置', '引擎配置与自定义术语']
@@ -64,13 +69,40 @@ function switchView(name, silent) {
   if (!silent) history.replaceState(null, '', '#' + name);
 }
 
-/* ---------------- 语言 ---------------- */
-function initLangs() {
-  const opts = window.LANGS.map(l => `<option value="${l.code}">${l.label}</option>`).join('');
-  $('#fromLang').innerHTML = opts;
-  $('#toLang').innerHTML = opts;
-  $('#fromLang').value = state.from;
-  $('#toLang').value = state.to;
+/* ---------------- 语言方向（自动识别） ---------------- */
+// 中文占比越高越可能是中文。latin/3 把英文字母折算到「字」的量级，
+// 这样「这台 redemption machine 卡票」这类中英混排也能判对。
+function detectLang(text) {
+  const cjk = (text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+  const latin = (text.match(/[A-Za-z]/g) || []).length;
+  if (cjk === 0 && latin === 0) return null;
+  if (cjk === 0) return 'en';
+  if (latin === 0) return 'zh';
+  return (cjk / (cjk + latin / 3)) >= 0.3 ? 'zh' : 'en';
+}
+
+function applyDirection(from, lock) {
+  state.from = from;
+  state.to = from === 'zh' ? 'en' : 'zh';
+  if (lock !== undefined) state.dirLocked = lock;
+  updateDirBadge();
+}
+
+function updateDirBadge() {
+  const from = $('#dirFrom');
+  const to = $('#dirTo');
+  const mode = $('#dirMode');
+  if (!from) return;
+  from.textContent = LANG_LABEL[state.from];
+  to.textContent = LANG_LABEL[state.to];
+  mode.textContent = state.dirLocked ? '手动' : '自动';
+  $('#dirBadge').classList.toggle('locked', state.dirLocked);
+}
+
+function autoDetectDirection(text) {
+  if (state.dirLocked) return;
+  const d = detectLang(text);
+  if (d && d !== state.from) applyDirection(d);
 }
 
 /* ---------------- 自定义术语 ---------------- */
@@ -155,29 +187,46 @@ function buildCopyText(text, terms) {
   return text + '\n\n—— Glossary / 术语对照 ——\n' + collectTermsList(terms.slice(0, 24));
 }
 
-async function doTranslate() {
+async function doTranslate(isAuto) {
   const text = $('#srcText').value.trim();
-  if (!text) { toast('先输入要翻译的内容'); $('#srcText').focus(); return; }
-  if (state.translating) return;
+  if (!text) {
+    if (!isAuto) { toast('先输入要翻译的内容'); $('#srcText').focus(); }
+    return;
+  }
+  // 手动点击时若上一单还在跑就等它；自动模式下允许打断重来
+  if (state.translating && !isAuto) return;
+
+  const myId = ++state.reqId;
+  const from = state.from;
+  const to = state.to;
 
   state.translating = true;
   const btn = $('#translateBtn');
   const noticeEl = $('#notice');
+  const out = $('#outText');
   noticeEl.hidden = true;
   btn.disabled = true;
   btn.querySelector('span').textContent = '翻译中';
-  $('#outText').innerHTML = '<p class="placeholder">正在翻译…</p>';
-  $('#engineTag').textContent = '处理中';
-  $('#engineTag').className = 'engine-tag';
+
+  if (isAuto && out.dataset.empty !== '1') {
+    // 自动翻译保留上一版译文，避免闪屏
+    $('#engineTag').textContent = '翻译中';
+    $('#engineTag').className = 'engine-tag';
+  } else {
+    out.innerHTML = '<p class="placeholder">正在翻译…</p>';
+    $('#engineTag').textContent = '处理中';
+    $('#engineTag').className = 'engine-tag';
+  }
 
   try {
     const result = await Promise.race([
-      window.Engines.translate(text, state.from, state.to),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('请求超时（45 秒），公共接口可能较慢，可改用浏览器本地引擎或自己的模型 Key')), 45000))
+      window.Engines.translate(text, from, to),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('请求超时（45 秒），可改用浏览器本地引擎或检查模型配置')), 45000))
     ]);
 
+    if (myId !== state.reqId) return; // 已有更新的请求，丢弃本次结果
+
     state.lastResult = result;
-    const out = $('#outText');
     out.dataset.empty = '0';
     out.textContent = result.text;
     out.classList.add('is-done');
@@ -196,8 +245,9 @@ async function doTranslate() {
       noticeEl.textContent = '已自动降级：' + result.tried.join('；');
     }
   } catch (err) {
+    if (myId !== state.reqId) return;
+
     const fallbackTerms = window.Engines.matchTerms(text, 24);
-    const out = $('#outText');
     out.dataset.empty = '0';
     out.classList.remove('is-done');
     out.innerHTML = fallbackTerms.length
@@ -218,9 +268,11 @@ async function doTranslate() {
     noticeEl.textContent = msg;
     renderTerms(fallbackTerms.slice(0, 12));
   } finally {
-    state.translating = false;
-    btn.disabled = false;
-    btn.querySelector('span').textContent = '翻译';
+    if (myId === state.reqId) {
+      state.translating = false;
+      btn.disabled = false;
+      btn.querySelector('span').textContent = '翻译';
+    }
   }
 }
 
@@ -325,10 +377,10 @@ function renderPhraseDetail(i) {
   $('#phCopyEn2').onclick = () => copyText(p.en);
   $('#phToZh').onclick = () => {
     $('#srcText').value = p.zh;
-    updateSrcCount();
     switchView('translate');
+    handleSrcInput();
     $('#srcText').focus();
-    toast('已载入，可直接翻译');
+    toast('已载入，正在翻译');
   };
 }
 
@@ -393,29 +445,34 @@ function paintStatus(s, hasB, avail) {
 function bindEvents() {
   $$('.nav-item').forEach(b => b.onclick = () => switchView(b.dataset.view));
 
-  $('#fromLang').onchange = e => { state.from = e.target.value; refreshStatus(); };
-  $('#toLang').onchange = e => { state.to = e.target.value; refreshStatus(); };
-
-  $('#swapBtn').onclick = () => {
-    [state.from, state.to] = [state.to, state.from];
-    $('#fromLang').value = state.from;
-    $('#toLang').value = state.to;
-    const out = $('#outText');
-    if (out.dataset.empty !== '1') {
-      $('#srcText').value = out.textContent;
-      updateSrcCount();
+  // 方向徽章：未锁定时自动识别；点一下锁定并调转，再点恢复自动
+  $('#dirBadge').onclick = () => {
+    if (state.dirLocked) {
+      state.dirLocked = false;
+      autoDetectDirection($('#srcText').value);
+      updateDirBadge();
+      toast('已恢复自动识别');
+    } else {
+      applyDirection(state.to, true);
+      toast('已锁定：' + LANG_LABEL[state.from] + ' → ' + LANG_LABEL[state.to]);
     }
-    refreshStatus();
   };
 
-  $('#translateBtn').onclick = doTranslate;
+  $('#translateBtn').onclick = () => doTranslate(false);
 
-  $('#srcText').addEventListener('input', updateSrcCount);
+  // 打开自动翻译时，立刻对现有内容跑一次
+  $('#autoTranslate').onchange = () => {
+    if ($('#autoTranslate').checked && $('#srcText').value.trim()) handleSrcInput();
+  };
+
+  $('#srcText').addEventListener('input', handleSrcInput);
   $('#srcText').addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doTranslate(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); doTranslate(false); }
   });
 
   $('#clearBtn').onclick = () => {
+    clearTimeout(autoTimer);
+    state.reqId++;
     $('#srcText').value = '';
     updateSrcCount();
     $('#outText').innerHTML = '<p class="placeholder">译文会显示在这里</p>';
@@ -463,8 +520,8 @@ function bindEvents() {
 
   $('#sampleBtn').onclick = () => {
     $('#srcText').value = `您好，这台彩票机的出票口最近频繁卡票，客人反映兑奖时票根被撕断。我们检查过纸卷安装没有问题，怀疑是出票模块的传感器老化。设备还在保修期内，能否免费寄一套备件过来？另外我们场地新装了四台翼闸，需要把门票打印和小票打印机接到你们的收银系统，麻烦给一份接口对接说明。`;
-    updateSrcCount();
-    toast('已填入示例');
+    handleSrcInput();
+    toast('已填入中文示例');
   };
 
   // 术语库
@@ -540,6 +597,27 @@ function updateSrcCount() {
   $('#srcCount').textContent = countChars(v) + ' 字';
 }
 
+/* ---------------- 输入处理：识别方向 + 自动翻译 ---------------- */
+let autoTimer;
+
+function handleSrcInput() {
+  const raw = $('#srcText').value;
+  updateSrcCount();
+  autoDetectDirection(raw);
+
+  clearTimeout(autoTimer);
+  if (!$('#autoTranslate').checked) return;
+
+  const text = raw.trim();
+  if (text.length < 2) return;
+
+  autoTimer = setTimeout(() => {
+    if (state.view !== 'translate') return;
+    if ($('#srcText').value.trim() !== text) return; // 期间又改了，等下一次
+    doTranslate(true);
+  }, 1100);
+}
+
 /* ---------------- 配置导入（#cfg=base64） ---------------- */
 function importConfigFromHash() {
   const m = location.hash.match(/^#cfg=(.+)$/);
@@ -588,7 +666,7 @@ function showCfgBanner(cfg) {
 
 /* ---------------- 初始化 ---------------- */
 document.addEventListener('DOMContentLoaded', () => {
-  initLangs();
+  applyDirection('zh');
   loadCustomTerms();
   loadSettings();
   bindEvents();
