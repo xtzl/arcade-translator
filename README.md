@@ -4,6 +4,8 @@
 
 不是通用翻译器 —— 它认识「彩票机是 redemption machine 不是 lottery machine」「闸机是 turnstile 不是 gate machine」「交货期是 lead time 不是 delivery time」这些行业里天天踩的坑。
 
+🔗 **在线使用：<https://xtzl.github.io/arcade-translator/>**（手机浏览器也能打开，底部切换功能页）
+
 ![分类](https://img.shields.io/badge/术语库-232条-00a98f) ![语言](https://img.shields.io/badge/支持-13种语言-6c5ce7) ![部署](https://img.shields.io/badge/纯静态-GitHub%20Pages-14171f)
 
 ---
@@ -68,12 +70,22 @@ Key 只存在你自己浏览器的 localStorage 里，不上传、不写进代�
 
 ---
 
-## 部署到 GitHub Pages
+## 部署状态与更新
+
+已部署：<https://xtzl.github.io/arcade-translator/>
+仓库：[`xtzl/arcade-translator`](https://github.com/xtzl/arcade-translator)，Pages 从 `main` 分支根目录发布。
+
+**改完内容怎么上线**，三种方式挑一种：
+
+1. **网页直接改**（最省事）：在仓库里点开 `assets/js/terms.js` → 右上角铅笔图标 → 改完点 `Commit changes`，等一分钟自动生效。
+2. **本地 clone 后改**：`git clone https://github.com/xtzl/arcade-translator.git`，改完 `git add . && git commit -m "更新术语" && git push`。
+3. **完全不碰代码**：页面里「设置 → 我的补充术语」直接加，存在本机浏览器；想同步给同事就点「导出全部」，把 TSV 发给对方导入。
+
+### 从零复刻一份
 
 这个项目是纯静态的，没有构建步骤，不需要后端。
 
 ```bash
-# 1. 建仓库并推送（把 <你的用户名> 换成你的 GitHub 用户名）
 git init
 git add .
 git commit -m "feat: 电玩城行业翻译工具"
@@ -82,11 +94,7 @@ git remote add origin https://github.com/<你的用户名>/arcade-translator.git
 git push -u origin main
 ```
 
-2. 打开仓库 → **Settings** → 左侧 **Pages**
-3. Source 选 **Deploy from a branch**，Branch 选 `main`，目录选 `/ (root)`，保存
-4. 等 1 分钟左右，访问 `https://<你的用户名>.github.io/arcade-translator/`
-
-以后改术语库、加话术，`git push` 之后一分钟自动生效。
+然后仓库 **Settings** → **Pages** → Source 选 **Deploy from a branch**，Branch 选 `main`，目录 `/ (root)`，保存。约一分钟后可访问 `https://<用户名>.github.io/arcade-translator/`。
 
 ### 本地打开
 
