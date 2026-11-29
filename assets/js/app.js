@@ -334,7 +334,7 @@ function renderPhraseDetail(i) {
 
 /* ---------------- 设置 ---------------- */
 const PRESETS = {
-  deepseek:  { name: 'DeepSeek',  baseUrl: 'https://api.deepseek.com/v1',                          model: 'deepseek-chat' },
+  deepseek:  { name: 'DeepSeek',  baseUrl: 'https://api.deepseek.com/v1',                          model: 'deepseek-flash' },
   moonshot:  { name: 'Kimi',      baseUrl: 'https://api.moonshot.cn/v1',                           model: 'moonshot-v1-8k' },
   zhipu:     { name: '智谱 GLM',  baseUrl: 'https://open.bigmodel.cn/api/paas/v4',                 model: 'glm-4-flash' },
   dashscope: { name: '通义千问',   baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',    model: 'qwen-plus' },
