@@ -540,6 +540,52 @@ function updateSrcCount() {
   $('#srcCount').textContent = countChars(v) + ' 字';
 }
 
+/* ---------------- 配置导入（#cfg=base64） ---------------- */
+function importConfigFromHash() {
+  const m = location.hash.match(/^#cfg=(.+)$/);
+  if (!m) return;
+
+  let cfg = null;
+  try {
+    cfg = JSON.parse(atob(decodeURIComponent(m[1])));
+  } catch (e) { cfg = null; }
+
+  // 无论成败都清掉地址栏，避免 Key 留在历史记录里
+  history.replaceState(null, '', location.pathname + location.search);
+
+  if (!cfg || !cfg.apiKey) return;
+  showCfgBanner(cfg);
+}
+
+function showCfgBanner(cfg) {
+  const bar = document.createElement('div');
+  bar.className = 'cfg-banner';
+  bar.innerHTML = `
+    <div class="cfg-info">
+      <b>检测到一份翻译引擎配置</b>
+      <span>${esc(cfg.baseUrl || '')} · ${esc(cfg.model || '')} · Key 末四位 ${esc(String(cfg.apiKey).slice(-4))}</span>
+    </div>
+    <div class="row">
+      <button class="mini" id="cfgCancel">忽略</button>
+      <button class="btn-primary" id="cfgApply">导入配置</button>
+    </div>`;
+  document.body.appendChild(bar);
+
+  $('#cfgCancel', bar).onclick = () => bar.remove();
+  $('#cfgApply', bar).onclick = () => {
+    window.Engines.saveSettings({
+      baseUrl: cfg.baseUrl || '',
+      apiKey: cfg.apiKey || '',
+      model: cfg.model || '',
+      engine: cfg.engine || 'auto'
+    });
+    loadSettings();
+    refreshStatus();
+    bar.remove();
+    toast('配置已导入，可以直接翻译了');
+  };
+}
+
 /* ---------------- 初始化 ---------------- */
 document.addEventListener('DOMContentLoaded', () => {
   initLangs();
@@ -554,6 +600,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // 支持 #glossary / #phrases / #settings 直达
   const hash = (location.hash || '').replace('#', '');
   if (hash && VIEW_META[hash]) switchView(hash, true);
+
+  // 支持 #cfg=<base64> 一次性导入引擎配置
+  importConfigFromHash();
 
   // 预渲染第一个话术
   const first = $('.phrase-item');
